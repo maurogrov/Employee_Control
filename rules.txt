@@ -1,0 +1,24 @@
+
+   diurna (máximo 8 horas diarias, entre 6:00 y 20:00 hrs), nocturna (máximo 7 horas diarias, entre 20:00 y 6:00 hrs) y mixta (máximo 7.5 horas diarias, con menos de 3.5 horas nocturnas)
+   8 horas para la diurna, 7 horas para la nocturna, y 7 horas y media para la mixta
+   **Si la jornada mixta tiene más de 3.5 horas nocturnas, se considera jornada nocturna.*
+
+
+   
+   
+   agregar horas extras
+
+   entre 6.00 y 20.00 /diurna
+   
+
+   entre 20.00 y 6.00 /nocturno
+   
+   entre 19.30 y 23 
+
+
+
+
+
+
+
+

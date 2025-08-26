@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Completo de Control de Asistencia</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome para íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3b7ddd;
+            --secondary-color: #6c757d;
+            --success-color: #1cbb8c;
+            --danger-color: #fc5b69;
+            --warning-color: #f7b84b;
+            --info-color: #5ac1dd;
+            --dark-color: #343a40;
+            --light-color: #f8f9fa;
+        }
+        
+        body {
+            padding-top: 56px;
+            background-color: #f5f6f8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar {
+            height: calc(100vh - 56px);
+            position: fixed;
+            top: 56px;
+            left: 0;
+            width: 250px;
+            z-index: 1000;
+            overflow-y: auto;
+            transition: all 0.3s;
+            box-shadow: 3px 0 10px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(to bottom, #4a8dea, #3b7ddd);
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            transition: margin-left 0.3s;
+        }
+        
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        
+        .main-content.expanded {
+            margin-left: 80px;
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s;
+            border: none;
+            border-left: 4px solid transparent;
+            color: white;
+            background: transparent;
+        }
+        
+        .sidebar-item:hover, .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            border-left-color: white;
+        }
+        
+        .time-entry-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border: none;
+        }
+        
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #2c6ac4;
+            border-color: #2c6ac4;
+        }
+        
+        .stat-card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .entries-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .entry-item {
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.2s;
+        }
+        
+        .entry-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .badge-hours {
+            background-color: var(--success-color);
+            font-weight: 500;
+        }
+        
+        .badge-extras {
+            background-color: var(--warning-color);
+            font-weight: 500;
+        }
+        
+        .badge-diurna {
+            background-color: #1cbb8c;
+        }
+        
+        .badge-mixta {
+            background-color: #f7b84b;
+        }
+        
+        .badge-nocturna {
+            background-color: #5ac1dd;
+        }
+        
+        .badge-descanso {
+            background-color: #6c757d;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 80px;
+            }
+            
+            .sidebar .sidebar-text {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 80px;
+            }
+        }
+        
+        .current-time {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .info-icon {
+            cursor: pointer;
+            color: var(--info-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Cabecero principal -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container-fluid">
+            <button class="btn btn-primary me-2" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-clock me-2"></i>Control de Asistencia
+            </a>
+            
+            <div class="d-flex">
+                <div class="current-time me-3" id="currentTime"></div>
+                <button class="btn btn-outline-light">
+                    <i class="fas fa-user me-1"></i>Usuario
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Barra lateral izquierda -->
+    <div class="sidebar bg-light" id="sidebar">
+        <div class="list-group list-group-flush mt-3">
+            <a href="#" class="list-group-item list-group-item-action sidebar-item active">
+                <i class="fas fa-calendar-alt fa-fw me-3"></i>
+                <span class="sidebar-text">Asistencia</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Contenido principal -->
+    <div class="main-content" id="mainContent">
+        <div class="container-fluid">
+            <!-- Encabezado -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h1 class="h3 mb-1">Bienvenido al Sistema de Control de Asistencia</h1>
+                    <p class="text-muted">Registra tu entrada y salida. El sistema calculará automáticamente las horas trabajadas aplicando descansos según el tipo de turno.</p>
+                </div>
+            </div>
+
+            <!-- Formulario de registro -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card time-entry-card">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="fas fa-clock me-2"></i>Registro de Entrada y Salida</h5>
+                            <p class="card-text">Registra tu hora de entrada y salida. El sistema calculará automáticamente las horas normales y extras.</p>
+                            
+                            <form id="timeEntryForm" class="row g-3 align-items-end">
+                                <div class="col-md-3">
+                                    <label for="entryDate" class="form-label">Fecha</label>
+                                    <input type="date" class="form-control" id="entryDate" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="entryTime" class="form-label">Hora de Entrada</label>
+                                    <input type="time" class="form-control" id="entryTime" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="exitTime" class="form-label">Hora de Salida</label>
+                                    <input type="time" class="form-control" id="exitTime">
+                                </div>
+                                <div class="col-md-3">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-save me-1"></i>Guardar Registro
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tabla de registros -->
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Registros de Asistencia 
+                                <i class="fas fa-info-circle info-icon ms-2" title="Clasificación de turnos:&#10;- Diurna: Menos de 6 minutos nocturnos&#10;- Mixta: Entre 6 minutos y 3.5 horas nocturnas&#10;- Nocturna: 3.5 horas o más nocturnas&#10;&#10;Límites con descanso:&#10;- Diurna: 8 horas (1h descanso si pasa)&#10;- Mixta: 7.5 horas (1h descanso si pasa)&#10;- Nocturna: 7 horas (1h descanso si pasa)"></i>
+                            </h5>
+                            <div>
+                                <button class="btn btn-sm btn-outline-danger" id="clearEntries">
+                                    <i class="fas fa-trash-alt me-1"></i>Limpiar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Entrada</th>
+                                            <th>Salida</th>
+                                            <th>Horas Normales</th>
+                                            <th>Horas Extras</th>
+                                            <th>Tipo de Turno</th>
+                                            <th>Descanso</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="entriesTable">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">No hay registros de asistencia</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Toggle de la barra lateral
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // Cambiar ícono
+            const icon = this.querySelector('i');
+            if (sidebar.classList.contains('collapsed')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-times');
+            } else {
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            }
+        });
+
+        // Actualizar hora actual
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('es-ES', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeString;
+        }
+        
+        setInterval(updateCurrentTime, 1000);
+        updateCurrentTime();
+
+        // Resaltar elemento activo en la barra lateral
+        const sidebarItems = document.querySelectorAll('.sidebar-item');
+        sidebarItems.forEach(item => {
+            item.addEventListener('click', function() {
+                sidebarItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // Gestión del formulario de registro
+        const timeEntryForm = document.getElementById('timeEntryForm');
+        const entriesTable = document.getElementById('entriesTable');
+        const clearEntriesBtn = document.getElementById('clearEntries');
+        
+        // Cargar entradas guardadas al iniciar
+        let savedEntries = JSON.parse(localStorage.getItem('timeEntries')) || [];
+        
+        // Función para determinar el tipo de turno
+        function determineShiftType(entryTime, exitTime) {
+            if (!exitTime) return {type: "N/A", class: ""};
+            
+            const [entryHours, entryMinutes] = entryTime.split(':').map(Number);
+            const [exitHours, exitMinutes] = exitTime.split(':').map(Number);
+            
+            // Convertir a minutos totales desde 00:00
+            const entryMins = entryHours * 60 + entryMinutes;
+            let exitMins = exitHours * 60 + exitMinutes;
+            
+            // Si la salida es antes que la entrada, sumar 24 horas (1440 minutos)
+            if (exitMins < entryMins) {
+                exitMins += 1440; // 24 horas en minutos
+            }
+            
+            let nightMinutes = 0;
+            
+            // Calcular minutos en cada segmento del turno
+            for (let min = entryMins; min < exitMins; min++) {
+                const currentMin = min % 1440; // Normalizar a un día de 24h
+                const currentHour = Math.floor(currentMin / 60);
+                
+                // Es nocturno si está entre 20:00-23:59 o 00:00-5:59
+                if (currentHour >= 20 || currentHour < 6) {
+                    nightMinutes++;
+                }
+            }
+            
+            const nightHours = nightMinutes / 60;
+            
+            // Determinar tipo de turno según las reglas
+            if (nightHours < 0.1) { // Menos de 6 minutos (0.1h) nocturnos
+                return {type: "Diurna", class: "badge-diurna", maxMinutes: 8 * 60}; // 8 horas
+            } else if (nightHours >= 3.5) { // 3.5 horas o más nocturnas
+                return {type: "Nocturna", class: "badge-nocturna", maxMinutes: 7 * 60}; // 7 horas
+            } else { // Entre 0.1 y 3.49 horas nocturnas
+                return {type: "Mixta", class: "badge-mixta", maxMinutes: 7.5 * 60}; // 7.5 horas
+            }
+        }
+        
+        // Función para calcular horas trabajadas con nueva lógica de descanso
+        function calculateHoursWorked(entryTime, exitTime, shiftType) {
+            if (!exitTime) return {
+                normalHours: "N/A", 
+                extraHours: "N/A", 
+                hasBreak: false,
+                totalMinutes: 0
+            };
+            
+            const [entryHours, entryMinutes] = entryTime.split(':').map(Number);
+            const [exitHours, exitMinutes] = exitTime.split(':').map(Number);
+            
+            let totalMinutes = (exitHours * 60 + exitMinutes) - (entryHours * 60 + entryMinutes);
+            
+            // Si la salida es antes de la entrada, asumimos que es del día siguiente
+            if (totalMinutes < 0) {
+                totalMinutes += 24 * 60;
+            }
+            
+            // Aplicar nueva lógica de descanso según tipo de turno
+            let normalMinutes = 0;
+            let extraMinutes = 0;
+            let hasBreak = false;
+            
+            if (shiftType.maxMinutes) {
+                // Si excede el máximo de horas para el tipo de turno
+                if (totalMinutes > shiftType.maxMinutes) {
+                    hasBreak = true;
+                    // Restar 1 hora de descanso (60 minutos)
+                    const netMinutes = totalMinutes - 60;
+                    
+                    // Asignar horas normales (hasta el máximo)
+                    normalMinutes = Math.min(shiftType.maxMinutes, netMinutes);
+                    
+                    // El resto son horas extras
+                    if (netMinutes > shiftType.maxMinutes) {
+                        extraMinutes = netMinutes - shiftType.maxMinutes;
+                    }
+                } else {
+                    // No excede el máximo, todas las horas son normales
+                    normalMinutes = totalMinutes;
+                }
+            } else {
+                // Tipo de turno no definido
+                normalMinutes = totalMinutes;
+            }
+            
+            // Formatear horas normales
+            const normalHours = Math.floor(normalMinutes / 60);
+            const normalMins = normalMinutes % 60;
+            const normalFormatted = `${normalHours}h ${normalMins}m`;
+            
+            // Formatear horas extras
+            const extraHours = Math.floor(extraMinutes / 60);
+            const extraMins = extraMinutes % 60;
+            const extraFormatted = extraMinutes > 0 ? `${extraHours}h ${extraMins}m` : "0h 0m";
+            
+            return {
+                normalHours: normalFormatted,
+                extraHours: extraFormatted,
+                hasBreak: hasBreak,
+                totalMinutes: totalMinutes
+            };
+        }
+        
+        // Función para mostrar entradas en la tabla
+        function displayEntries() {
+            if (savedEntries.length === 0) {
+                entriesTable.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No hay registros de asistencia</td></tr>';
+                return;
+            }
+            
+            entriesTable.innerHTML = '';
+            
+            // Ordenar entradas por fecha (más recientes primero)
+            savedEntries.sort((a, b) => new Date(b.date + 'T' + (b.exitTime || b.entryTime)) - new Date(a.date + 'T' + a.entryTime));
+            
+            savedEntries.forEach((entry) => {
+                const shiftType = entry.exitTime ? determineShiftType(entry.entryTime, entry.exitTime) : {type: "N/A", class: ""};
+                const hoursData = entry.exitTime ? calculateHoursWorked(entry.entryTime, entry.exitTime, shiftType) : {
+                    normalHours: "N/A",
+                    extraHours: "N/A", 
+                    hasBreak: false
+                };
+                
+                const row = document.createElement('tr');
+                row.className = 'entry-item';
+                row.innerHTML = `
+                    <td>${formatDateDisplay(entry.date)}</td>
+                    <td>${entry.entryTime}</td>
+                    <td>${entry.exitTime || '--:--'}</td>
+                    <td><span class="badge bg-success badge-hours">${hoursData.normalHours}</span></td>
+                    <td><span class="badge badge-extras">${hoursData.extraHours}</span></td>
+                    <td><span class="badge ${shiftType.class}">${shiftType.type}</span></td>
+                    <td><span class="badge badge-descanso">${hoursData.hasBreak ? '1 hora' : 'No aplica'}</span></td>
+                `;
+                entriesTable.appendChild(row);
+            });
+        }
+        
+        // Función para formatear fecha en formato visual
+        function formatDateDisplay(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-ES', { 
+                weekday: 'short',
+                day: '2-digit', 
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+        
+        // Manejar envío del formulario
+        timeEntryForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const dateInput = document.getElementById('entryDate');
+            const entryTimeInput = document.getElementById('entryTime');
+            const exitTimeInput = document.getElementById('exitTime');
+            
+            // Validar que se hayan ingresado valores
+            if (!dateInput.value || !entryTimeInput.value) {
+                alert('Por favor, introduce al menos la fecha y la hora de entrada');
+                return;
+            }
+            
+            // Crear nueva entrada
+            const newEntry = {
+                date: dateInput.value,
+                entryTime: entryTimeInput.value,
+                exitTime: exitTimeInput.value || null
+            };
+            
+            // Añadir a la lista y guardar
+            savedEntries.push(newEntry);
+            localStorage.setItem('timeEntries', JSON.stringify(savedEntries));
+            
+            // Actualizar visualización
+            displayEntries();
+            
+            // Reiniciar formulario
+            dateInput.value = '';
+            entryTimeInput.value = '';
+            exitTimeInput.value = '';
+            
+            // Mostrar confirmación
+            alert('Registro guardado correctamente');
+        });
+        
+        // Limpiar entradas
+        clearEntriesBtn.addEventListener('click', function() {
+            if (confirm('¿Estás seguro de que quieres eliminar todos los registros?')) {
+                savedEntries = [];
+                localStorage.setItem('timeEntries', JSON.stringify(savedEntries));
+                displayEntries();
+            }
+        });
+        
+        // Establecer fecha actual por defecto
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            document.getElementById('entryDate').valueAsDate = now;
+            
+            // Mostrar entradas guardadas
+            displayEntries();
+        });
+    </script>
+</body>
+</html>
